@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCH(31,6) + UART System - Methodology & Architecture</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #f0f0f0;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            color: #4cc9f0;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            color: #a9a9a9;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .methodology-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .methodology-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .methodology-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(76, 201, 240, 0.5);
+        }
+        
+        .methodology-card.active {
+            border-color: #4cc9f0;
+            background: rgba(76, 201, 240, 0.1);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            color: #fff;
+            font-weight: 600;
+        }
+        
+        .card-content {
+            color: #cccccc;
+            font-size: 0.95rem;
+        }
+        
+        .architecture-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .architecture-title {
+            color: #4cc9f0;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .architecture-content {
+            display: none;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .architecture-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .architecture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .architecture-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid;
+        }
+        
+        .architecture-item h3 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .specs-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .specs-table th {
+            background: rgba(76, 201, 240, 0.2);
+            color: #4cc9f0;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        .specs-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .specs-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .code-block {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            overflow-x: auto;
+            border-left: 4px solid #4cc9f0;
+        }
+        
+        .code-comment {
+            color: #6a9955;
+        }
+        
+        .code-keyword {
+            color: #569cd6;
+        }
+        
+        .code-string {
+            color: #ce9178;
+        }
+        
+        .code-number {
+            color: #b5cea8;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a9a9a9;
+            font-size: 0.9rem;
+        }
+        
+        .color-1 { background: linear-gradient(135deg, #4361ee, #3a0ca3); }
+        .color-2 { background: linear-gradient(135deg, #7209b7, #560bad); }
+        .color-3 { background: linear-gradient(135deg, #f72585, #b5179e); }
+        .color-4 { background: linear-gradient(135deg, #4cc9f0, #4895ef); }
+        .color-5 { background: linear-gradient(135deg, #2ec4b6, #20a39e); }
+        .color-6 { background: linear-gradient(135deg, #ff9e00, #ff9100); }
+        
+        .border-1 { border-color: #4361ee; }
+        .border-2 { border-color: #7209b7; }
+        .border-3 { border-color: #f72585; }
+        .border-4 { border-color: #4cc9f0; }
+        .border-5 { border-color: #2ec4b6; }
+        .border-6 { border-color: #ff9e00; }
+        
+        @media (max-width: 768px) {
+            .methodology-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .architecture-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BCH(31,6) + UART System Methodology</h1>
+            <p class="subtitle">3-Bit Error Correction with UART Transmission & Always-Active RX Loopback Test Compatibility</p>
+        </header>
+        
+        <section class="methodology-grid">
+            <div class="methodology-card" data-arch="bch-encoder">
+                <div class="card-header">
+                    <div class="card-icon color-1">
+                        <i class="fas fa-code"></i>
+                    </div>
+                    <h2 class="card-title">BCH Encoder</h2>
+                </div>
+                <div class="card-content">
+                    <p>Converts 6-bit input data into 31-bit codeword with 25 parity bits. Uses polynomial division for error correction coding.</p>
+                </div>
+            </div>
+            
+            <div class="methodology-card" data-arch="parity-calc">
+                <div class="card-header">
+                    <div class="card-icon color-2">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <h2 class="card-title">Parity Calculation</h2>
+                </div>
+                <div class="card-content">
+                    <p>Generates 25 parity bits using generator polynomial 0x1B4D147. Divides data polynomial by generator polynomial.</p>
+                </div>
+            </div>
+            
+            <div class="methodology-card" data-arch="uart-tx">
+                <div class="card-header">
+                    <div class="card-icon color-3">
+                        <i class="fas fa-paper-plane"></i>
+                    </div>
+                    <h2 class="card-title">UART TX</h2>
+                </div>
+                <div class="card-content">
+                    <p>Complete UART transmitter module. Converts parallel data to serial, adds start/stop bits, controls transmission timing.</p>
+                </div>
+            </div>
+            
+            <div class="methodology-card" data-arch="uart-rx">
+                <div class="card-header">
+                    <div class="card-icon color-4">
+                        <i class="fas fa-satellite-dish"></i>
+                    </div>
+                    <h2 class="card-title">UART RX</h2>
+                </div>
+                <div class="card-content">
+                    <p>UART receiver module. Detects start bit, samples data bits, converts serial to parallel, validates with stop bit.</p>
+                </div>
+            </div>
+            
+            <div class="methodology-card" data-arch="bch-decoder">
+                <div class="card-header">
+                    <div class="card-icon color-5">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h2 class="card-title">BCH Decoder</h2>
+                </div>
+                <div class="card-content">
+                    <p>Detects and corrects up to 3-bit errors. Calculates syndrome and uses lookup table for error position identification.</p>
+                </div>
+            </div>
+            
+            <div class="methodology-card" data-arch="error-correction">
+                <div class="card-header">
+                    <div class="card-icon color-6">
+                        <i class="fas fa-wrench"></i>
+                    </div>
+                    <h2 class="card-title">Error Correction</h2>
+                </div>
+                <div class="card-content">
+                    <p>Corrects 1, 2, or 3-bit errors by flipping bits at identified positions. Returns corrected 6-bit data output.</p>
+                </div>
+            </div>
+        </section>
+        
+        <section class="architecture-section">
+            <h2 class="architecture-title"><i class="fas fa-project-diagram"></i> System Architecture & Specifications</h2>
+            
+            <div id="bch-encoder" class="architecture-content">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-1">
+                        <h3>BCH Encoder</h3>
+                        <p>Converts 6-bit raw data into 31-bit encoded codeword with forward error correction capability.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Input Data Bits</td>
+                                <td>6 bits</td>
+                            </tr>
+                            <tr>
+                                <td>Output Codeword Bits</td>
+                                <td>31 bits (6 data + 25 parity)</td>
+                            </tr>
+                            <tr>
+                                <td>Error Correction</td>
+                                <td>Up to 3 bits</td>
+                            </tr>
+                            <tr>
+                                <td>Code Rate</td>
+                                <td>6/31 ≈ 0.194</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// BCH Encoder Module</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">bch_encoder</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">5</span>:<span class="code-number">0</span>] data_in,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] codeword_out<br>
+                        );<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> [<span class="code-number">24</span>:<span class="code-number">0</span>] parity;<br><br>
+                        &nbsp;&nbsp;parity_calc parity_gen (<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;.data(data_in),<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;.parity(parity)<br>
+                        &nbsp;&nbsp;);<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">assign</span> codeword_out = {data_in, parity};<br><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="parity-calc" class="architecture-content">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-2">
+                        <h3>Parity Calculation Module</h3>
+                        <p>Computes 25 parity bits using polynomial division with generator polynomial 0x1B4D147.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Generator Polynomial</td>
+                                <td>0x1B4D147 (25 bits)</td>
+                            </tr>
+                            <tr>
+                                <td>Input</td>
+                                <td>6-bit data + 25 zero bits</td>
+                            </tr>
+                            <tr>
+                                <td>Output</td>
+                                <td>25 parity bits</td>
+                            </tr>
+                            <tr>
+                                <td>Method</td>
+                                <td>Polynomial division</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// Parity Calculation Module</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">parity_calc</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">5</span>:<span class="code-number">0</span>] data,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">24</span>:<span class="code-number">0</span>] parity<br>
+                        );<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">reg</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] dividend;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">integer</span> i;<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">always</span> @(*) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;dividend = {data, <span class="code-number">25</span>'b0};<br><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">for</span> (i = <span class="code-number">30</span>; i >= <span class="code-number">25</span>; i = i - <span class="code-number">1</span>) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">if</span> (dividend[i]) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;dividend = dividend ^ (<span class="code-number">32</span>'h1B4D147 << (i - <span class="code-number">25</span>));<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">end</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">end</span><br>
+                        &nbsp;&nbsp;<span class="code-keyword">end</span><br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">assign</span> parity = dividend[<span class="code-number">24</span>:<span class="code-number">0</span>];<br><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="uart-tx" class="architecture-content">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-3">
+                        <h3>UART TX Module</h3>
+                        <p>Converts parallel data to serial format, adds start and stop bits, and controls transmission timing.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Input Data</td>
+                                <td>8-bit parallel (1 byte)</td>
+                            </tr>
+                            <tr>
+                                <td>Output</td>
+                                <td>1-bit serial (tx_serial)</td>
+                            </tr>
+                            <tr>
+                                <td>Clock Frequency</td>
+                                <td>3125 Hz</td>
+                            </tr>
+                            <tr>
+                                <td>Baud Rate</td>
+                                <td>Derived from clock</td>
+                            </tr>
+                            <tr>
+                                <td>Start Bit</td>
+                                <td>1 bit (low)</td>
+                            </tr>
+                            <tr>
+                                <td>Stop Bit</td>
+                                <td>1 bit (high)</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// UART TX Module Interface</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">uart_tx</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> clk,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> rst,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> tx_start,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">7</span>:<span class="code-number">0</span>] tx_data,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> tx,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> tx_done,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> tx_busy<br>
+                        );<br><br>
+                        <span class="code-comment">// Internal registers and state machine</span><br>
+                        <span class="code-keyword">reg</span> [<span class="code-number">3</span>:<span class="code-number">0</span>] state;<br>
+                        <span class="code-keyword">reg</span> [<span class="code-number">7</span>:<span class="code-number">0</span>] data_reg;<br>
+                        <span class="code-keyword">reg</span> tx_reg;<br>
+                        <span class="code-keyword">reg</span> tx_done_reg;<br>
+                        <span class="code-keyword">reg</span> tx_busy_reg;<br><br>
+                        <span class="code-comment">// States: IDLE, START, DATA0-DATA7, STOP</span><br>
+                        <span class="code-keyword">localparam</span> IDLE  = <span class="code-number">4</span>'d0;<br>
+                        <span class="code-keyword">localparam</span> START = <span class="code-number">4</span>'d1;<br>
+                        <span class="code-keyword">localparam</span> STOP  = <span class="code-number">4</span>'d10;<br><br>
+                        <span class="code-comment">// Serial transmission logic here...</span><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="uart-rx" class="architecture-content">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-4">
+                        <h3>UART RX Module</h3>
+                        <p>Detects start bit, samples 8 data bits at middle of each bit period, validates with stop bit.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Input</td>
+                                <td>1-bit serial (rx_serial)</td>
+                            </tr>
+                            <tr>
+                                <td>Output Data</td>
+                                <td>8-bit parallel (1 byte)</td>
+                            </tr>
+                            <tr>
+                                <td>Sampling</td>
+                                <td>Middle of bit period</td>
+                            </tr>
+                            <tr>
+                                <td>Start Bit Detection</td>
+                                <td>Falling edge detection</td>
+                            </tr>
+                            <tr>
+                                <td>Data Valid</td>
+                                <td>rx_valid pulse</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// UART RX Module Interface</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">uart_rx</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> clk,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> rst,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> rx,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">7</span>:<span class="code-number">0</span>] rx_data,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> rx_valid<br>
+                        );<br><br>
+                        <span class="code-comment">// Internal registers and state machine</span><br>
+                        <span class="code-keyword">reg</span> [<span class="code-number">3</span>:<span class="code-number">0</span>] state;<br>
+                        <span class="code-keyword">reg</span> [<span class="code-number">7</span>:<span class="code-number">0</span>] data_reg;<br>
+                        <span class="code-keyword">reg</span> rx_valid_reg;<br>
+                        <span class="code-keyword">reg</span> rx_sync;<br>
+                        <span class="code-keyword">reg</span> rx_sync_prev;<br><br>
+                        <span class="code-comment">// States: IDLE, START, DATA0-DATA7, STOP</span><br>
+                        <span class="code-keyword">localparam</span> IDLE  = <span class="code-number">4</span>'d0;<br>
+                        <span class="code-keyword">localparam</span> START = <span class="code-number">4</span>'d1;<br>
+                        <span class="code-keyword">localparam</span> STOP  = <span class="code-number">4</span>'d10;<br><br>
+                        <span class="code-comment">// Start bit detection on falling edge</span><br>
+                        <span class="code-keyword">always</span> @(<span class="code-keyword">posedge</span> clk) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;rx_sync <= rx;<br>
+                        &nbsp;&nbsp;rx_sync_prev <= rx_sync;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">if</span> (rx_sync_prev && !rx_sync) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comment">// Falling edge detected - start bit</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;state <= START;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">end</span><br>
+                        <span class="code-keyword">end</span><br><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="bch-decoder" class="architecture-content">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-5">
+                        <h3>BCH Decoder</h3>
+                        <p>Detects and corrects errors by calculating syndrome and using lookup table to identify error positions.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Input</td>
+                                <td>31-bit received codeword</td>
+                            </tr>
+                            <tr>
+                                <td>Error Detection</td>
+                                <td>Syndrome calculation</td>
+                            </tr>
+                            <tr>
+                                <td>Error Correction</td>
+                                <td>Up to 3 bits</td>
+                            </tr>
+                            <tr>
+                                <td>Lookup Table Entries</td>
+                                <td>Multiple syndrome patterns</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// BCH Decoder Module</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">bch_decoder</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] codeword,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] corrected_codeword,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">1</span>:<span class="code-number">0</span>] error_count,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> error_detected,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> correctable<br>
+                        );<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> [<span class="code-number">24</span>:<span class="code-number">0</span>] calculated_parity;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> [<span class="code-number">24</span>:<span class="code-number">0</span>] syndrome;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> [<span class="code-number">4</span>:<span class="code-number">0</span>] error_pos1, error_pos2, error_pos3;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> [<span class="code-number">1</span>:<span class="code-number">0</span>] num_errors;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">wire</span> is_correctable;<br><br>
+                        &nbsp;&nbsp;<span class="code-comment">// ... syndrome calculation and lookup ...</span><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="error-correction" class="architecture-content active">
+                <div class="architecture-grid">
+                    <div class="architecture-item border-6">
+                        <h3>Error Correction</h3>
+                        <p>Corrects errors by flipping bits at identified positions. Supports 1, 2, and 3-bit error correction.</p>
+                        
+                        <table class="specs-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td>Correction Capability</td>
+                                <td>1, 2, or 3 bits</td>
+                            </tr>
+                            <tr>
+                                <td>Error Positions</td>
+                                <td>0-30 (5-bit address)</td>
+                            </tr>
+                            <tr>
+                                <td>Correction Method</td>
+                                <td>Bit flipping with XOR mask</td>
+                            </tr>
+                            <tr>
+                                <td>Output</td>
+                                <td>Corrected 31-bit codeword</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="code-block">
+                        <span class="code-comment">// Error Corrector - 3-bit correction</span><br>
+                        <span class="code-keyword">module</span> <span class="code-string">error_corrector_3bit</span> (<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] codeword,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">4</span>:<span class="code-number">0</span>] error_pos1,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">4</span>:<span class="code-number">0</span>] error_pos2,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">4</span>:<span class="code-number">0</span>] error_pos3,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">input</span> [<span class="code-number">1</span>:<span class="code-number">0</span>] num_errors,<br>
+                        &nbsp;&nbsp;<span class="code-keyword">output</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] corrected_codeword<br>
+                        );<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">reg</span> [<span class="code-number">30</span>:<span class="code-number">0</span>] error_mask;<br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">always</span> @(*) <span class="code-keyword">begin</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;error_mask = <span class="code-number">31</span>'b0;<br><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">if</span> (num_errors >= <span class="code-number">2</span>'d1 && error_pos1 < <span class="code-number">5</span>'d31)<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;error_mask[error_pos1] = <span class="code-number">1</span>'b1;<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">if</span> (num_errors >= <span class="code-number">2</span>'d2 && error_pos2 < <span class="code-number">5</span>'d31)<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;error_mask[error_pos2] = <span class="code-number">1</span>'b1;<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-keyword">if</span> (num_errors == <span class="code-number">2</span>'d3 && error_pos3 < <span class="code-number">5</span>'d31)<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;error_mask[error_pos3] = <span class="code-number">1</span>'b1;<br>
+                        &nbsp;&nbsp;<span class="code-keyword">end</span><br><br>
+                        &nbsp;&nbsp;<span class="code-keyword">assign</span> corrected_codeword = codeword ^ error_mask;<br><br>
+                        <span class="code-keyword">endmodule</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <div class="footer">
+            <p>BCH(31,6) + UART Integrated System | 3-Bit Error Correction | Loopback Test Compatible</p>
+            <p>Input: 6-bit data | Output: 6-bit corrected data | Transmission: 31-bit codeword (4 bytes via UART)</p>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const methodologyCards = document.querySelectorAll('.methodology-card');
+            const architectureContents = document.querySelectorAll('.architecture-content');
+            
+            methodologyCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const archId = this.getAttribute('data-arch');
+                    
+                    methodologyCards.forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    architectureContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === archId) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+            
+            const firstCard = document.querySelector('.methodology-card');
+            if (firstCard) {
+                firstCard.classList.add('active');
+            }
+            
+            const errorCorrectionContent = document.getElementById('error-correction');
+            if (errorCorrectionContent) {
+                errorCorrectionContent.classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>
